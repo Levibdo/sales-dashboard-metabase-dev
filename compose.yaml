@@ -1,0 +1,136 @@
+name: sales-dashboard-portfolio
+
+x-postgres: &postgres
+  healthcheck:
+    test: ["CMD-SHELL", 'pg_isready -h 127.0.0.1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+    interval: 5s
+    timeout: 4s
+    retries: 20
+    start_period: 10s
+
+services:
+  analytics:
+    <<: *postgres
+    image: postgres:16.16-alpine
+    environment:
+      POSTGRES_DB: sales
+      POSTGRES_USER: sales_admin
+      POSTGRES_PASSWORD: ${ANALYTICS_PASSWORD:?Defina ANALYTICS_PASSWORD}
+    networks: [analytics]
+    volumes:
+      - sales_data:/var/lib/postgresql/data
+
+  metadata:
+    <<: *postgres
+    build:
+      context: .
+      target: metadata
+    environment:
+      POSTGRES_DB: metabase
+      POSTGRES_USER: metadata_admin
+      POSTGRES_PASSWORD: ${METADATA_ADMIN_PASSWORD:?Defina METADATA_ADMIN_PASSWORD}
+      METABASE_PASSWORD: ${METABASE_PASSWORD:?Defina METABASE_PASSWORD}
+    networks: [metadata]
+    volumes:
+      - metadata_data:/var/lib/postgresql/data
+
+  metabase:
+    image: metabase/metabase:v0.66.3
+    user: "2000:2000"
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    depends_on:
+      metadata:
+        condition: service_healthy
+    environment:
+      MB_DB_TYPE: postgres
+      MB_DB_HOST: metadata
+      MB_DB_PORT: "5432"
+      MB_DB_DBNAME: metabase
+      MB_DB_USER: metabase_app
+      MB_DB_PASS: ${METABASE_PASSWORD:?Defina METABASE_PASSWORD}
+      MB_ENCRYPTION_SECRET_KEY: ${MB_ENCRYPTION_SECRET_KEY:?Defina a chave de criptografia}
+      MB_SESSION_SECRET_KEY: ${MB_SESSION_SECRET_KEY:?Defina a chave de sessão}
+      MB_ANON_TRACKING_ENABLED: "false"
+      MB_LOAD_SAMPLE_CONTENT: "false"
+      JAVA_OPTS: "-Xmx1g -XX:TieredStopAtLevel=1 -Duser.home=/tmp"
+    networks: [web, metadata, analytics]
+    ports:
+      - "127.0.0.1:3000:3000"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:3000/api/health"]
+      interval: 10s
+      timeout: 5s
+      start_period: 90s
+      retries: 30
+
+  python:
+    profiles: [manual]
+    build:
+      context: .
+      target: generator
+    network_mode: none
+    user: "${LOCAL_UID:-10001}:${LOCAL_GID:-10001}"
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    volumes:
+      - type: bind
+        source: ./data_local
+        target: /data
+        bind:
+          create_host_path: false
+
+  loader:
+    profiles: [manual]
+    build:
+      context: .
+      target: loader
+    depends_on:
+      analytics:
+        condition: service_healthy
+    user: "${LOCAL_UID:-10001}:${LOCAL_GID:-10001}"
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    networks: [analytics]
+    environment:
+      ANALYTICS_PASSWORD: ${ANALYTICS_PASSWORD:?Defina ANALYTICS_PASSWORD}
+    volumes:
+      - type: bind
+        source: ${SALES_INPUT:-./examples/sales.csv}
+        target: /input/sales.csv
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${SALES_OUTPUT:-./output}
+        target: /output
+        bind:
+          create_host_path: false
+
+  model:
+    profiles: [manual]
+    build:
+      context: .
+      target: loader
+    depends_on:
+      analytics:
+        condition: service_healthy
+    networks: [analytics]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      ANALYTICS_PASSWORD: ${ANALYTICS_PASSWORD:?Defina ANALYTICS_PASSWORD}
+      READER_PASSWORD: ${READER_PASSWORD:-}
+    entrypoint: ["python", "-m", "src.model"]
+    command: ["--help"]
+
+networks:
+  analytics:
+    internal: true
+  metadata:
+    internal: true
+  web: {}
+
+volumes:
+  sales_data:
+  metadata_data:

@@ -1,0 +1,26 @@
+name: Modelo, carga e infraestrutura
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+      - name: Simular sinais e falha de limpeza
+        run: bash tests/signals.sh
+      - name: Construir imagem de testes
+        run: docker build --target test -t dashboard:check .
+      - name: Conferir gerador sem rede e amostra de referência
+        run: docker run --rm --network none dashboard:check
+      - name: Validar carga, modelo, junções, calendário e permissões
+        run: bash tests/lifecycle.sh loading
+      - name: Conferir indicadores, painel, filtros, reexecução e persistência no Metabase
+        run: bash tests/lifecycle.sh smoke
