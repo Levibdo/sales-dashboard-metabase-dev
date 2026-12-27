@@ -96,7 +96,14 @@ Cada banco tem um administrador próprio. O [script de inicialização](metadata
 
 Use Bash, Git, Python 3.12 como `python3`, curl, Docker Engine 28 ou superior com BuildKit e Compose v2 recente com `up --wait`. Execute como usuário comum com acesso ao Docker. O primeiro build precisa de internet e certificados TLS confiáveis. Reserve a porta local 3000. A JVM usa até 1 GiB de heap e requer memória adicional para inicialização.
 
-Na raiz do repositório, confira versões e recursos. Para uma primeira instalação, confirme que o projeto `sales-dashboard-portfolio` e seus volumes estão livres. Mantenha o mesmo nome ao reutilizar uma instalação.
+Para baixar o projeto e entrar na pasta local, execute
+
+```bash
+git clone https://github.com/Levibdo/sales-dashboard-metabase-dev.git
+cd sales-dashboard-metabase-dev
+```
+
+O Compose usa o nome interno `sales-dashboard-portfolio` para localizar os volumes existentes. Mantenha esse nome ao reutilizar uma instalação. Na primeira instalação, confira se o nome e os volumes estão livres.
 
 ```bash
 python3 --version
