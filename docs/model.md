@@ -48,9 +48,9 @@ erDiagram
 ## Aplicação e reexecução
 
 Execute os passos de configuração e carga do [README](../README.md) em uma
-instalação própria para cada conjunto. Em ambiente já existente, adicione
-uma única linha `READER_PASSWORD=` ao arquivo privado `.env` e preencha-a
-com uma senha forte e independente gerada em um gerenciador de senhas.
+instalação própria para cada conjunto. A configuração inicial já gera a senha
+de leitura. Se a chave `READER_PASSWORD` estiver ausente no `.env`, adicione-a
+com uma senha forte e exclusiva gerada em um gerenciador de senhas.
 Não imprima o arquivo nem passe a senha pela linha de comando.
 
 ```bash

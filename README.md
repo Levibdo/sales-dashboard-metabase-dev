@@ -96,7 +96,7 @@ Cada banco tem um administrador próprio. O [script de inicialização](metadata
 
 Use Bash, Git, Python 3.12 como `python3`, curl, Docker Engine 28 ou superior com BuildKit e Compose v2 recente com `up --wait`. Execute como usuário comum com acesso ao Docker. O primeiro build precisa de internet e certificados TLS confiáveis. Reserve a porta local 3000. A JVM usa até 1 GiB de heap e requer memória adicional para inicialização.
 
-Na raiz do repositório, confira versões e recursos. Para uma primeira instalação, confirme que o projeto `sales-dashboard` e seus volumes estão livres. Mantenha o mesmo nome ao reutilizar uma instalação.
+Na raiz do repositório, confira versões e recursos. Para uma primeira instalação, confirme que o projeto `sales-dashboard-portfolio` e seus volumes estão livres. Mantenha o mesmo nome ao reutilizar uma instalação.
 
 ```bash
 python3 --version
@@ -257,8 +257,8 @@ retornam linhas. Essas consultas de entrada independem do calendário persistent
 ## Modelo dimensional e conexão de leitura
 
 Após a carga, siga o [guia do modelo, diagrama e conexão](docs/model.md).
-Se o seu `.env` for da etapa anterior, acrescente `READER_PASSWORD` com
-uma senha nova e exclusiva antes da primeira migração. Preserve os demais
+Se o seu `.env` ainda não contiver `READER_PASSWORD`, acrescente a chave
+com uma senha nova e exclusiva antes da primeira migração. Preserve os demais
 valores. O serviço manual `model` aplica as migrações em uma transação.
 
 ```bash
@@ -307,12 +307,12 @@ Se o build exigir uma autoridade certificadora local, forneça o pacote de certi
 
 ```bash
 docker build --secret id=ca_bundle,src=/etc/ssl/certs/ca-certificates.crt --target test -t dashboard:check .
-docker build --secret id=ca_bundle,src=/etc/ssl/certs/ca-certificates.crt --target generator -t sales-dashboard-python .
-docker build --secret id=ca_bundle,src=/etc/ssl/certs/ca-certificates.crt --target loader -t sales-dashboard-loader .
+docker build --secret id=ca_bundle,src=/etc/ssl/certs/ca-certificates.crt --target generator -t sales-dashboard-portfolio-python .
+docker build --secret id=ca_bundle,src=/etc/ssl/certs/ca-certificates.crt --target loader -t sales-dashboard-portfolio-loader .
 CA_BUNDLE=/etc/ssl/certs/ca-certificates.crt bash tests/loading.sh
 ```
 
-O [workflow do GitHub Actions](.github/workflows/tests.yml) executa a suíte sem rede e repete a descoberta de testes com o banco isolado. Os casos que dependem do PostgreSQL são pulados na primeira passagem. A execução local descrita abaixo permite reproduzir os 22 testes e as verificações de integração.
+O [workflow do GitHub Actions](.github/workflows/tests.yml) executa a suíte sem rede e repete a descoberta de testes com o banco isolado. Os casos que dependem do PostgreSQL são pulados na primeira passagem. Os comandos acima permitem reproduzir localmente os 22 testes e as verificações de integração.
 
 - O [controle SQL independente](tests/control.sql) parte da tabela de entrada e confere sete indicadores em seis recortes da amostra pela API.
 - O [teste do painel](tests/verify_dashboard.py) confere filtros, totais e IDs estáveis na reexecução. O [teste de infraestrutura](tests/smoke.sh) verifica portas, logs e persistência após recriar os serviços.

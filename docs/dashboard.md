@@ -40,7 +40,7 @@ python3 dashboard.py "$fonte"
 ```
 
 Abra o endereço local impresso. O script cria a coleção exclusiva
-**Comercial · Indicadores de vendas**. Repita apenas o passo 3 para reaplicar
+**Comercial · Indicadores de vendas · Portfólio**. Repita apenas o passo 3 para reaplicar
 o layout e as consultas. O script identifica objetos pela coleção, fonte e
 marcadores nas descrições. Recusa colisões e cartões externos. Preserve as
 descrições e não mova, duplique ou renomeie a coleção. Faça personalizações
